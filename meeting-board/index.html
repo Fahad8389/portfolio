@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fahad Meeting Board</title>
+<style>
+:root{--paper:#f0eada;--navy:#1c2a5a;--ink:#1d2340;--coral:#e4573d;--orange:#ef9c5c;--blue:#5d86b8;--lblue:#9db9d8;--green:#8fbf3f;--rule:rgba(28,42,90,.35)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--paper)}
+body{background:var(--paper);color:var(--ink);font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;font-weight:400;font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased;position:relative}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.55;mix-blend-mode:multiply;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .5  0 0 0 0 .4  0 0 0 .22 0'/></filter><rect width='300' height='300' filter='url(%23n)'/></svg>")}
+.wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+
+/* top bar: sections will be added here one by one */
+.bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 0 14px;font-size:12px;color:var(--navy);border-bottom:1px solid var(--rule)}
+.bar nav{display:flex;gap:22px}
+.bar nav a{text-decoration:none;color:var(--navy);padding-bottom:2px}
+.bar nav a.on{border-bottom:2px solid var(--coral)}
+.bar nav a.soon{opacity:.35;pointer-events:none}
+.ctl button{font:inherit;font-size:11.5px;background:none;border:0;color:var(--navy);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;margin-left:14px}
+.ctl button:hover{color:var(--coral)}
+
+/* section head */
+.head{position:relative;padding:44px 0 26px}
+.head h1{font-weight:300;font-size:clamp(44px,9vw,92px);line-height:.92;letter-spacing:-.015em;text-transform:uppercase;color:var(--navy)}
+.head p{max-width:560px;margin-top:16px;font-size:15px;line-height:1.5;color:var(--ink)}
+.head .ring{position:absolute;right:2%;top:34px;width:92px;fill:none;stroke:var(--coral);stroke-width:3.4;stroke-linecap:round}
+.head .wave{position:absolute;right:16%;top:92px;width:80px;fill:none;stroke:var(--orange);stroke-width:3.6;stroke-linecap:round}
+.head .moon{position:absolute;right:9%;top:128px;width:34px;fill:var(--blue)}
+
+/* accordion rows */
+.rows{border-top:1px solid var(--navy)}
+.row{border-bottom:1px solid var(--rule)}
+.row>button{width:100%;display:grid;grid-template-columns:44px 1fr 28px;align-items:center;gap:14px;text-align:left;font:inherit;background:none;border:0;color:inherit;cursor:pointer;padding:20px 0}
+.row>button .n{color:var(--coral);font-size:13px}
+.row>button .t{font-weight:300;font-size:clamp(20px,3vw,30px);line-height:1.15;color:var(--navy);letter-spacing:-.01em}
+.row>button .t small{display:block;font-size:12.5px;font-weight:400;color:var(--ink);opacity:.72;letter-spacing:0;margin-top:5px}
+.row>button .pm{position:relative;width:22px;height:22px;justify-self:end}
+.row>button .pm:before,.row>button .pm:after{content:"";position:absolute;left:0;top:10px;width:22px;height:2px;border-radius:2px;background:var(--navy);transition:transform .3s ease}
+.row>button .pm:after{transform:rotate(90deg)}
+.row.open>button .pm:after{transform:rotate(0)}
+.row>button:hover .t{color:var(--coral)}
+.row>button:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s ease}
+.row.open .body{grid-template-rows:1fr}
+.body>div{overflow:hidden}
+.inner{padding:2px 0 34px 58px;max-width:860px}
+.inner h4{font-weight:500;font-size:12px;color:var(--navy);letter-spacing:.02em;margin:18px 0 6px}
+.inner h4:first-child{margin-top:0}
+.inner p+p{margin-top:10px}
+.inner ul{padding-left:16px}.inner li{margin-bottom:5px}
+.cap{font-size:11.5px;color:#5a5f78;margin-top:12px;line-height:1.5}
+
+/* the arrow path */
+.path{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;margin:4px 0 6px}
+.step{display:flex;align-items:center}
+.step b{font-weight:400;font-size:13px;color:var(--navy);border:1.5px solid var(--navy);border-radius:999px;padding:5px 14px;background:transparent;cursor:pointer;font-family:inherit}
+.step b:hover,.step b.sel{background:var(--navy);color:var(--paper)}
+.step.last b{border-color:var(--coral);color:var(--coral)}
+.step.last b:hover,.step.last b.sel{background:var(--coral);color:var(--paper)}
+.step i{font-style:normal;color:var(--navy);padding:0 8px;font-size:16px}
+.note{min-height:76px;border-left:2px solid var(--coral);padding:2px 0 2px 14px;margin-top:12px;font-size:13.5px}
+.note .k{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#68708c;margin-bottom:3px}
+
+/* big stat */
+.stat{display:flex;align-items:flex-end;gap:22px;flex-wrap:wrap;padding:34px 0 8px}
+.stat .num{font-weight:300;font-size:clamp(84px,17vw,170px);line-height:.85;color:var(--coral);letter-spacing:-.03em}
+.stat .lab{max-width:300px;font-size:14px;line-height:1.45;padding-bottom:8px}
+.stat .lab b{font-weight:500;color:var(--navy)}
+table.t{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+table.t th{font-weight:500;text-align:left;color:var(--navy);border-bottom:1px solid var(--navy);padding:5px 8px 5px 0}
+table.t td{border-bottom:1px solid var(--rule);padding:5px 8px 5px 0;vertical-align:top}
+table.t .n{text-align:right;white-space:nowrap}
+.foot{padding:34px 0 70px;font-size:11px;color:#5a5f78;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+
+/* MS section */
+.tw{overflow-x:auto}
+table.drugs{width:100%;min-width:720px;border-collapse:collapse;font-size:12.5px}
+table.drugs th{font-weight:500;text-align:left;color:var(--navy);border-bottom:1px solid var(--navy);padding:6px 10px 6px 0;white-space:nowrap}
+table.drugs td{border-bottom:1px solid var(--rule);padding:6px 10px 6px 0;vertical-align:top}
+table.drugs tr.g td{padding-top:16px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#68708c;border-bottom:1px solid var(--navy)}
+table.drugs tr.ours td{background:rgba(228,87,61,.10);color:var(--navy);font-weight:500}
+table.drugs tr.none td{color:var(--coral);font-weight:500}
+.tag-ab,.tag-sm,.tag-nb,.tag-pr{display:inline-block;font-size:10.5px;padding:1px 9px;border-radius:999px;border:1.3px solid var(--navy);white-space:nowrap}
+.tag-ab{color:var(--navy)}
+.tag-sm{border-style:dashed;color:#5a5f78;border-color:#5a5f78}
+.tag-pr{color:var(--blue);border-color:var(--blue)}
+.tag-nb{background:var(--coral);border-color:var(--coral);color:var(--paper)}
+.mapwrap{overflow-x:auto;margin:6px 0 0}
+.qs{list-style:none;padding:0}
+.qs li{border-top:1px solid var(--rule);padding:12px 0;font-size:15px;color:var(--navy);font-weight:300}
+.qs li:first-child{border-top:0}
+.qs li span{color:var(--coral);margin-right:10px;font-size:13px}
+.card{border:1.5px solid var(--navy);border-radius:18px;padding:18px 22px;margin-top:14px}
+.card b.h{display:block;font-weight:300;font-size:22px;color:var(--navy);margin-bottom:6px}
+
+.rk{margin-top:16px;border-top:1px solid var(--navy)}
+.rkrow{display:grid;grid-template-columns:28px 70px 1fr 1.4fr;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
+.rkn{color:var(--coral);font-size:13px}
+.rkt{font-weight:300;font-size:24px;color:var(--navy)}
+.rkb i{display:block;height:10px;border-radius:5px;background:var(--navy)}
+.rkb i.s{background:var(--blue)}
+.rkb i.q{background:repeating-linear-gradient(90deg,var(--orange) 0 6px,transparent 6px 11px)}
+.rkd{font-size:13px}.rkd b{font-weight:500;color:var(--coral);font-size:15px}
+@media (max-width:760px){.rkrow{grid-template-columns:22px 56px 1fr}.rkd{grid-column:2/4}}
+
+svg.fig2{width:100%;min-width:720px;height:auto;display:block}
+svg.fig2 text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;fill:var(--ink)}
+svg.fig2 .zl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;fill:#68708c}
+.inner li b{font-weight:500;color:var(--navy)}
+
+svg.fig3{width:100%;min-width:780px;height:auto;display:block}
+svg.fig3 text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;fill:var(--ink);font-size:12.5px}
+svg.fig3 .zl{font-size:10px;letter-spacing:.14em;text-transform:uppercase;fill:#68708c}
+svg.fig3 .lb{font-size:24px;font-weight:300;fill:var(--navy)}
+svg.fig3 .tx{font-size:12px}svg.fig3 .tx.s{font-size:11px;fill:#5a5f78}
+svg.fig3 .dr{font-size:13px;font-weight:500;fill:var(--coral)}
+svg.fig3 .nn rect{fill:var(--paper);stroke:var(--navy);stroke-width:1.8}
+svg.fig3 .nn text{text-anchor:middle;fill:var(--navy);font-size:13px}
+svg.fig3 .nn.hot rect{fill:var(--coral);stroke:var(--coral)}svg.fig3 .nn.hot text{fill:var(--paper);font-weight:500;font-size:15px}
+svg.fig3 .ar{fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round}
+svg.fig3 .gn rect{fill:var(--paper);stroke:var(--navy);stroke-width:1.3}
+svg.fig3 .gn text{text-anchor:middle;font-size:11px;fill:var(--navy)}
+
+a.lk{color:var(--navy);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}a.lk:hover{color:var(--coral)}
+
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:6px 0 30px;border-top:1px solid var(--navy);padding-top:26px}
+.tri .num2{display:block;font-weight:300;font-size:clamp(56px,9vw,104px);line-height:.9;color:var(--navy);letter-spacing:-.03em}
+.tri .num2.c{color:var(--coral)}
+.tri .lb2{display:block;font-size:13px;line-height:1.4;max-width:210px;margin-top:6px}
+@media (max-width:760px){.tri{grid-template-columns:1fr;gap:14px}}
+@media (max-width:760px){
+ .wrap{padding:0 16px}
+ .bar{flex-wrap:wrap}
+ .head .ring,.head .wave,.head .moon{display:none}
+ .row>button{grid-template-columns:30px 1fr 24px;gap:10px}
+ .inner{padding-left:0}
+ body:before{display:none}
+}
+@media (prefers-reduced-motion:reduce){.body,.row>button .pm:before,.row>button .pm:after{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+ <div class="bar">
+  <nav>
+   <a class="on" href="#protein">Protein field</a>
+   <a href="#ms">Multiple sclerosis</a>
+   <a href="#why">Why a nanobody</a>
+   <a href="#runs">What I have run</a>
+  </nav>
+  <div class="ctl"><button id="openAll">Open all</button><button id="closeAll">Close all</button></div>
+ </div>
+
+ <section id="protein">
+  <div class="head">
+   <svg class="ring" viewBox="0 0 60 60"><path d="M30 5c14 0 25 11 25 25S44 55 30 55 5 44 5 30 16 5 30 5z" transform="rotate(12 30 30)"/></svg>
+   <svg class="wave" viewBox="0 0 100 30"><path d="M4 18c10-16 18-16 24 0s14 16 24 0 14-16 24 0 12 12 16 4"/></svg>
+   <svg class="moon" viewBox="0 0 40 40"><path d="M26 4a17 17 0 1 0 10 28A14 14 0 0 1 26 4z"/></svg>
+   <h1>Protein<br>field</h1>
+   <p>Protein design tools I have used, the one I settled on, and what I am trying now. Everything here is a computer prediction. Nothing is lab tested.</p>
+  </div>
+
+  <div class="rows">
+
+   <!-- 1 -->
+   <div class="row" id="r1">
+    <button aria-expanded="false" aria-controls="b1"><span class="n">01</span><span class="t">My path through the models<small>From the first tool to Mosaic</small></span><span class="pm"></span></button>
+    <div class="body" id="b1"><div><div class="inner">
+     <h4>Design tools, in order</h4>
+     <div class="path">
+      <span class="step"><b data-k="rfd">RFdiffusion</b><i>&rarr;</i></span>
+      <span class="step"><b data-k="rfa">RFantibody</b><i>&rarr;</i></span>
+      <span class="step"><b data-k="bol">Boltz-2</b><i>&rarr;</i></span>
+      <span class="step"><b data-k="mber">mBER</b><i>&rarr;</i></span>
+      <span class="step last"><b data-k="mos">Mosaic</b></span>
+     </div>
+     <h4>Tried as a swap inside Mosaic, or studied</h4>
+     <div class="path">
+      <span class="step"><b data-k="dab">DiffAb</b></span>&nbsp;
+      <span class="step"><b data-k="pro">Promera</b></span>&nbsp;
+      <span class="step"><b data-k="esm">ESMFold2</b></span>&nbsp;
+      <span class="step"><b data-k="ptx">Protenix v2</b></span>&nbsp;
+      <span class="step"><b data-k="af3">AlphaFold 3</b></span>
+     </div>
+     <h4>Scorers I put on the designs</h4>
+     <div class="path">
+      <span class="step"><b data-k="abn">AbNatiV2</b></span>&nbsp;
+      <span class="step"><b data-k="abl">AbLang2</b></span>&nbsp;
+      <span class="step"><b data-k="escc">ESM-C</b></span>&nbsp;
+      <span class="step"><b data-k="omni">OmniLib</b></span>&nbsp;
+      <span class="step"><b data-k="cam">CamSol</b></span>&nbsp;
+      <span class="step"><b data-k="nmelt">NanoMelt</b></span>
+     </div>
+     <div class="note" id="note"><span class="k">Tap a name</span>Tap any tool for one line on what I did with it.</div>
+    </div></div></div>
+   </div>
+
+   <!-- 2 -->
+   <div class="row" id="r2">
+    <button aria-expanded="false" aria-controls="b2"><span class="n">02</span><span class="t">Why Mosaic<small>The tool I build on</small></span><span class="pm"></span></button>
+    <div class="body" id="b2"><div><div class="inner">
+     <p>Mosaic is modular. The design loop is a set of building blocks (a structure predictor, language models, scoring terms), and each block can be swapped without rebuilding anything else. When a new model appears, I can drop it in and compare it on the same target.</p>
+     <p>I have done this already. I swapped Promera in for Protenix v2 inside the same loop and measured both. Promera did not win on targets where I can supply a template, so Protenix v2 stayed. The point is that testing it was a swap, not a rebuild.</p>
+     <p>The weights are mine to play with. I can raise or lower any term, one at a time, and see exactly what it changes. That is how I found that target shape mattered more than any setting I tuned.</p>
+     <p class="cap">Mosaic is open source (Escalante Bio). NanoCDR3Gen is my configuration of it for nanobody loops, not a new method.</p>
+    </div></div></div>
+   </div>
+
+   <!-- 3 -->
+   <div class="row" id="r3">
+    <button aria-expanded="false" aria-controls="b3"><span class="n">03</span><span class="t">New this round: hotspots<small>Telling the model where to bind</small></span><span class="pm"></span></button>
+    <div class="body" id="b3"><div><div class="inner">
+     <h4>Before</h4>
+     <p>Every earlier run was blind. The model chose its own binding site.</p>
+     <h4>Now</h4>
+     <p>For CD40L I pick the site myself: 18 residues in the groove where the receptor CD40 binds (from the 3QD6 crystal structure). Mosaic takes these as hotspot guidance.</p>
+     <h4>Where it stands</h4>
+     <ul>
+      <li>100 guided designs, run across five GPU accounts.</li>
+      <li>Scored against one CD40L subunit, they look good (mean ipTM 0.53, Protenix v2).</li>
+      <li>Re-scored on the full three-subunit trimer, 29 of the top 30 collapse. So this is open, not solved.</li>
+     </ul>
+     <p class="cap">The groove sits between two subunits, so a single-subunit design may not transfer. Next step is designing on the trimer.</p>
+    </div></div></div>
+   </div>
+
+  </div>
+
+  <!-- final stat -->
+  <div class="row" id="r4" style="border-bottom:0">
+   <div class="stat">
+    <div class="num">930</div>
+    <div class="lab"><b>unique designed sequences</b> across every tool I have used, counted by script from my files.</div>
+   </div>
+   <button class="more" style="display:none"></button>
+  </div>
+  <div class="row" id="r5">
+   <button aria-expanded="false" aria-controls="b5"><span class="n">+</span><span class="t" style="font-size:16px">How that number breaks down</span><span class="pm"></span></button>
+   <div class="body" id="b5"><div><div class="inner">
+    <table class="t">
+     <tr><th>Where</th><th class="n">Unique sequences</th></tr>
+     <tr><td>NanoCDR3Gen / Mosaic runs (PD-L1 95, CD40L 101, TNF-alpha 34)</td><td class="n">230</td></tr>
+     <tr><td>RBX1 competition folder (Mosaic, antiviral set, submissions and more)</td><td class="n">528</td></tr>
+     <tr><td>RFantibody (from 18 result downloads and the RBX1 folder)</td><td class="n">86</td></tr>
+     <tr><td>scFv anti-CD19 project</td><td class="n">82</td></tr>
+     <tr><td>Other score files (Adaptyv submission, mBER test candidates, AbNatiV scoring)</td><td class="n">115</td></tr>
+     <tr><td><b>All of them, duplicates removed</b></td><td class="n"><b>930</b></td></tr>
+    </table>
+    <p class="cap">Counted by script from sequences found in my files. The groups overlap, so they add to more than 930. It is probably a little high (it can include control and target sequences) and it misses anything that only lives on Google Colab or Drive, such as most of the mBER Colab runs. Treat it as "about 900", not exact.</p>
+   </div></div></div>
+  </div>
+
+ </section>
+
+ <section id="ms">
+  <div class="head">
+   <svg class="ring" viewBox="0 0 60 60"><path d="M30 5c14 0 25 11 25 25S44 55 30 55 5 44 5 30 16 5 30 5z" transform="rotate(-20 30 30)"/></svg>
+   <svg class="wave" viewBox="0 0 100 30"><path d="M4 18c10-16 18-16 24 0s14 16 24 0 14-16 24 0 12 12 16 4"/></svg>
+   <svg class="moon" viewBox="0 0 40 40"><path d="M26 4a17 17 0 1 0 10 28A14 14 0 0 1 26 4z"/></svg>
+   <h1>Multiple<br>sclerosis</h1>
+   <p>What exists, where each drug acts, and where I would like your view. I am here to learn which target is worth a nanobody.</p>
+  </div>
+  <div class="rows">
+
+   <div class="row" id="m1">
+    <button aria-expanded="false" aria-controls="mb1"><span class="n">01</span><span class="t">Approved drugs and trials<small>Company, target, and whether it is an antibody or a nanobody</small></span><span class="pm"></span></button>
+    <div class="body" id="mb1"><div><div class="inner" style="max-width:none">
+     <div class="tw"><table class="drugs">
+      <tr><th>Drug</th><th>Company</th><th>Target</th><th>Type</th><th>Status</th></tr>
+      <tr class="g"><td colspan="5">Approved</td></tr>
+      <tr><td>Ocrelizumab</td><td>Roche</td><td>CD20</td><td><span class="tag-ab">antibody</span></td><td>Approved</td></tr>
+      <tr><td>Ofatumumab</td><td>Novartis</td><td>CD20</td><td><span class="tag-ab">antibody</span></td><td>Approved</td></tr>
+      <tr><td>Ublituximab</td><td>TG Therapeutics</td><td>CD20</td><td><span class="tag-ab">antibody</span></td><td>Approved</td></tr>
+      <tr><td>Rituximab</td><td>Roche</td><td>CD20</td><td><span class="tag-ab">antibody</span></td><td>Used off label</td></tr>
+      <tr><td>Natalizumab</td><td>Biogen</td><td>&#945;4 integrin</td><td><span class="tag-ab">antibody</span></td><td>Approved</td></tr>
+      <tr><td>Alemtuzumab</td><td>Sanofi</td><td>CD52</td><td><span class="tag-ab">antibody</span></td><td>Approved</td></tr>
+      <tr><td>Interferon beta</td><td>Biogen, Bayer, others</td><td>Interferon receptor</td><td><span class="tag-pr">protein</span></td><td>Approved</td></tr>
+      <tr><td>Fingolimod, siponimod, ozanimod</td><td>Novartis, Novartis, BMS</td><td>S1P receptors</td><td><span class="tag-sm">small molecule</span></td><td>Approved</td></tr>
+      <tr><td>Teriflunomide and others</td><td>Sanofi and others</td><td>DHODH and others</td><td><span class="tag-sm">small molecule</span></td><td>Approved</td></tr>
+      <tr class="g"><td colspan="5">In trials</td></tr>
+      <tr><td>Frexalimab</td><td>Sanofi</td><td>CD40L</td><td><span class="tag-ab">antibody</span></td><td>Phase 3. Read-outs May 2027 (relapsing), March 2028 (progressive)</td></tr>
+      <tr><td>Fenebrutinib</td><td>Roche</td><td>BTK</td><td><span class="tag-sm">small molecule</span></td><td>FDA priority review accepted 30 Sep 2026</td></tr>
+      <tr><td>Tolebrutinib</td><td>Sanofi</td><td>BTK</td><td><span class="tag-sm">small molecule</span></td><td>FDA complete response letter, late Dec 2025</td></tr>
+      <tr><td>Remibrutinib</td><td>Novartis</td><td>BTK</td><td><span class="tag-sm">small molecule</span></td><td>Phase 3 beat teriflunomide (announced 1 Sep 2026)</td></tr>
+      <tr><td>Orelabrutinib</td><td>InnoCare</td><td>BTK</td><td><span class="tag-sm">small molecule</span></td><td>Phase 2 cut new lesions vs placebo (conference data)</td></tr>
+      <tr><td>Evobrutinib</td><td>Merck KGaA</td><td>BTK</td><td><span class="tag-sm">small molecule</span></td><td>Phase 3 failed: not better than teriflunomide, liver safety concerns</td></tr>
+      <tr><td>Obexelimab</td><td>Zenas BioPharma</td><td>CD19 and Fc&#947;RIIb</td><td><span class="tag-ab">antibody</span></td><td>Phase 2</td></tr>
+      <tr><td>RO7121932</td><td>Roche</td><td>CD20 plus transferrin receptor (brain shuttle)</td><td><span class="tag-ab">bispecific antibody</span></td><td>Phase 1b</td></tr>
+      <tr><td>Foralumab (nasal)</td><td>Tiziana</td><td>CD3</td><td><span class="tag-ab">antibody</span></td><td>Phase 2a: low dose reduced microglial activation on PET, high dose did not</td></tr>
+      <tr class="none"><td colspan="5">Nanobody drugs for MS in human trials: none found (search not exhaustive)</td></tr>
+      <tr><td>SBT-100</td><td>NIH researchers</td><td>STAT1 and STAT3 (inside cells)</td><td><span class="tag-nb">nanobody</span></td><td>Mouse MS model only</td></tr>
+      <tr class="ours"><td>Ours</td><td>Me</td><td>CD40L</td><td><span class="tag-nb">nanobody</span></td><td>Design stage. Nothing tested in a lab.</td></tr>
+     </table></div>
+     <p class="cap">Targets, types and status come from my notes (ClinicalTrials.gov and web pull, 27 Dec 2026). Obexelimab, foralumab, orelabrutinib, evobrutinib and SBT-100 were checked on the web on 30 Dec 2026. The other company names are from my own knowledge, so verify before quoting. Finished and terminated trials were not pulled. About 178 active MS trials.</p>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="m2">
+    <button aria-expanded="false" aria-controls="mb2"><span class="n">02</span><span class="t">Where each drug acts<small>How CD20, CD19 and BTK work inside a B cell, and where the drugs hit</small></span><span class="pm"></span></button>
+    <div class="body" id="mb2"><div><div class="inner" style="max-width:none">
+     <div class="mapwrap"><svg class="fig3" viewBox="0 0 960 620" role="img" aria-label="B cell receptor signalling with CD20, CD19 and BTK and where the drugs act">
+<defs>
+<marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="#1c2a5a" stroke-width="1.8" stroke-linecap="round"/></marker>
+<marker id="in" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M5 0V10" stroke="#e4573d" stroke-width="2.6" stroke-linecap="round"/></marker>
+</defs>
+<rect x="0" y="0" width="960" height="152" fill="rgba(93,134,184,.09)"/><rect x="0" y="160" width="960" height="460" fill="rgba(228,87,61,.05)"/>
+<rect x="0" y="146" width="960" height="14" fill="#ef9c5c" opacity=".5"/>
+<text class="zl" x="16" y="24">Outside the B cell</text><text class="zl" x="780" y="182">Inside the B cell</text>
+
+<!-- CD20: four helices -->
+<g fill="none" stroke="#1c2a5a" stroke-width="3" stroke-linecap="round">
+ <path d="M96 130V176M108 130V176M128 130V176M140 130V176" stroke-width="7"/>
+ <path d="M96 130C96 118 108 118 108 130"/><path d="M128 130C128 108 140 108 140 130"/><path d="M108 176C108 188 128 188 128 176"/>
+</g>
+<text class="lb" x="118" y="212" text-anchor="middle">CD20</text>
+<!-- anti-CD20 antibody -->
+<g stroke="#e4573d" stroke-width="7" fill="none" stroke-linecap="round"><path d="M118 106V86M118 86L98 70M118 86L138 70"/></g>
+<path d="M98 98 L98 112M138 98L138 112" stroke="#e4573d" stroke-width="0"/>
+
+<text class="dr" x="16" y="44">Anti-CD20 antibodies</text><text class="tx s" x="16" y="58">ocrelizumab, ofatumumab, ublituximab</text>
+
+<!-- antigen + BCR -->
+<path d="M330 40l8 5v9l-8 5-8-5v-9z" fill="#8fbf3f" stroke="#1c2a5a" stroke-width="2"/><text class="tx s" x="330" y="30" text-anchor="middle">antigen</text>
+<path d="M330 66V92" stroke="#1c2a5a" stroke-width="2" stroke-dasharray="2 5" marker-end="url(#ah3)"/>
+<g fill="#f0eada" stroke="#1c2a5a" stroke-width="3" stroke-linecap="round"><path d="M330 148V118M330 118L316 100M330 118L344 100"/></g>
+<g stroke="#1c2a5a" stroke-width="7" stroke-linecap="round"><path d="M306 130V176M354 130V176"/></g>
+<circle cx="306" cy="188" r="4.5" fill="#ef9c5c"/><circle cx="354" cy="188" r="4.5" fill="#ef9c5c"/>
+<text class="lb" x="330" y="226" text-anchor="middle" style="font-size:20px">BCR</text><text class="tx s" x="330" y="240" text-anchor="middle">+ CD79 (ITAMs)</text>
+
+<!-- CD19 complex -->
+<g fill="none" stroke="#1c2a5a" stroke-width="3" stroke-linecap="round"><path d="M540 134V176" stroke-width="7"/><path d="M500 134V176M488 134V176" stroke-width="7"/><path d="M595 90V150" stroke-width="7"/><path d="M640 134V176" stroke-width="7"/></g>
+<ellipse cx="540" cy="116" rx="17" ry="11" fill="#f0eada" stroke="#1c2a5a" stroke-width="3"/><ellipse cx="540" cy="92" rx="17" ry="11" fill="#f0eada" stroke="#1c2a5a" stroke-width="3"/>
+<text class="tx s" x="505" y="126" text-anchor="end" style="display:none">CD81</text>
+<text class="lb" x="574" y="226" text-anchor="middle" style="font-size:20px">CD19</text>
+<text class="tx s" x="493" y="124" text-anchor="middle">CD81</text><text class="tx s" x="588" y="106" text-anchor="end">CD21</text><text class="tx s" x="652" y="136" text-anchor="start">FcγRIIb</text>
+<circle cx="540" cy="192" r="4.5" fill="#ef9c5c"/><circle cx="540" cy="204" r="0" fill="#ef9c5c"/>
+<!-- obexelimab bridge -->
+<g stroke="#e4573d" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M600 52L553 90M600 52L638 126M600 52V38"/></g>
+<text class="dr" x="650" y="34">Obexelimab</text><text class="tx s" x="650" y="48">holds CD19 and FcγRIIb together</text>
+<path d="M640 178V204" stroke="#e4573d" stroke-width="3" stroke-dasharray="2 4"/><text class="tx s" x="652" y="196" style="fill:#e4573d">inhibitory signal</text>
+
+<!-- cascade -->
+<g class="nn "><rect x="363.0" y="232.0" width="64" height="28" rx="14"/><text x="395" y="250.5">LYN</text></g><g class="nn "><rect x="223.0" y="248.0" width="64" height="28" rx="14"/><text x="255" y="266.5">SYK</text></g><g class="nn "><rect x="496.0" y="248.0" width="88" height="28" rx="14"/><text x="540" y="266.5">PI3Kδ</text></g>
+<path class="ar " d="M381 233C372 218 364 206 358 197" marker-end="url(#ah3)"/>
+<text class="tx s" x="365" y="272" style="display:none"></text>
+<path class="ar " d="M306 194C280 210 262 230 258 248" marker-end="url(#ah3)"/>
+<path class="ar " d="M427 238C470 222 510 208 533 198" marker-end="url(#ah3)"/>
+<path class="ar " d="M540 196V248" marker-end="url(#ah3)"/>
+<text class="tx" x="548" y="312">PIP2 → PIP3</text>
+<path class="ar " d="M540 276V298" marker-end="url(#ah3)"/>
+<g class="nn hot"><rect x="377.0" y="333.0" width="86" height="34" rx="14"/><text x="420" y="354.5">BTK</text></g>
+<path class="ar " d="M530 312C500 326 470 338 465 345" marker-end="url(#ah3)"/>
+<path class="ar " d="M286 272C330 300 360 330 377 342" marker-end="url(#ah3)"/>
+<text class="tx s" x="300" y="318" text-anchor="end">SYK and LYN switch</text><text class="tx s" x="300" y="331" text-anchor="end">BTK on</text>
+<path class="ar " d="M420 368V404" marker-end="url(#ah3)"/>
+<g class="nn "><rect x="374.0" y="406.0" width="92" height="28" rx="14"/><text x="420" y="424.5">PLCγ2</text></g>
+<path class="ar " d="M395 434C360 454 320 466 296 482" marker-end="url(#ah3)"/>
+<path class="ar " d="M445 434C480 454 520 466 548 482" marker-end="url(#ah3)"/>
+<text class="tx s" x="300" y="456" text-anchor="end">IP3 → calcium</text><text class="tx s" x="560" y="456">DAG → PKCβ</text>
+<g class="nn "><rect x="244.0" y="484.0" width="72" height="28" rx="14"/><text x="280" y="502.5">NFAT</text></g><g class="nn "><rect x="531.0" y="484.0" width="78" height="28" rx="14"/><text x="570" y="502.5">NF-κB</text></g>
+<path class="ar " d="M280 512V536" marker-end="url(#ah3)"/><path class="ar " d="M570 512V536" marker-end="url(#ah3)"/>
+
+<!-- BTK drug mark -->
+<g><path d="M468 350H496" stroke="#e4573d" stroke-width="3.4" stroke-linecap="round"/><path d="M496 338V362" stroke="#e4573d" stroke-width="4" stroke-linecap="round"/></g>
+<text class="dr" x="506" y="344">BTK inhibitors</text><text class="tx s" x="506" y="358">tolebrutinib, evobrutinib: covalent</text><text class="tx s" x="506" y="371">fenebrutinib: reversible</text>
+
+<!-- notes -->
+<text class="tx s" x="16" y="236">Anti-CD20 removes the whole</text><text class="tx s" x="16" y="250">cell (ADCC, complement,</text><text class="tx s" x="16" y="264">apoptosis). Plasma cells have</text><text class="tx s" x="16" y="278">no CD20 and are spared.</text>
+<g><rect x="700" y="268" width="244" height="104" rx="14" fill="none" stroke="#1c2a5a" stroke-width="1.6" stroke-dasharray="4 4"/>
+<text class="tx" x="714" y="290">BTK is also inside microglia,</text><text class="tx" x="714" y="305">the brain’s own immune cells.</text><text class="tx" x="714" y="320">Chronic activation there may</text><text class="tx" x="714" y="335">drive progressive MS (a</text><text class="tx" x="714" y="350">hypothesis, not proven).</text></g>
+
+<!-- nucleus strip -->
+<rect x="160" y="536" width="640" height="62" rx="31" fill="#f0eada" stroke="#1c2a5a" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
+<line x1="200.0" y1="565.0" x2="200.0" y2="565.0" stroke="#9db9d8" stroke-width="1.6"/><line x1="209.6" y1="576.3" x2="209.6" y2="553.7" stroke="#9db9d8" stroke-width="1.6"/><line x1="219.2" y1="578.3" x2="219.2" y2="551.7" stroke="#9db9d8" stroke-width="1.6"/><line x1="228.8" y1="569.3" x2="228.8" y2="560.7" stroke="#9db9d8" stroke-width="1.6"/><line x1="238.4" y1="556.8" x2="238.4" y2="573.2" stroke="#9db9d8" stroke-width="1.6"/><line x1="248.0" y1="551.0" x2="248.0" y2="579.0" stroke="#9db9d8" stroke-width="1.6"/><line x1="257.6" y1="556.8" x2="257.6" y2="573.2" stroke="#9db9d8" stroke-width="1.6"/><line x1="267.2" y1="569.3" x2="267.2" y2="560.7" stroke="#9db9d8" stroke-width="1.6"/><line x1="276.8" y1="578.3" x2="276.8" y2="551.7" stroke="#9db9d8" stroke-width="1.6"/><line x1="286.4" y1="576.3" x2="286.4" y2="553.7" stroke="#9db9d8" stroke-width="1.6"/><line x1="296.0" y1="565.0" x2="296.0" y2="565.0" stroke="#9db9d8" stroke-width="1.6"/><line x1="305.6" y1="553.7" x2="305.6" y2="576.3" stroke="#9db9d8" stroke-width="1.6"/><line x1="315.2" y1="551.7" x2="315.2" y2="578.3" stroke="#9db9d8" stroke-width="1.6"/><line x1="324.8" y1="560.7" x2="324.8" y2="569.3" stroke="#9db9d8" stroke-width="1.6"/><path d="M200.0 565.0 L203.2 569.3 L206.4 573.2 L209.6 576.3 L212.8 578.3 L216.0 579.0 L219.2 578.3 L222.4 576.3 L225.6 573.2 L228.8 569.3 L232.0 565.0 L235.2 560.7 L238.4 556.8 L241.6 553.7 L244.8 551.7 L248.0 551.0 L251.2 551.7 L254.4 553.7 L257.6 556.8 L260.8 560.7 L264.0 565.0 L267.2 569.3 L270.4 573.2 L273.6 576.3 L276.8 578.3 L280.0 579.0 L283.2 578.3 L286.4 576.3 L289.6 573.2 L292.8 569.3 L296.0 565.0 L299.2 560.7 L302.4 556.8 L305.6 553.7 L308.8 551.7 L312.0 551.0 L315.2 551.7 L318.4 553.7 L321.6 556.8 L324.8 560.7 L328.0 565.0" fill="none" stroke="#e4573d" stroke-width="2.6"/><path d="M200.0 565.0 L203.2 560.7 L206.4 556.8 L209.6 553.7 L212.8 551.7 L216.0 551.0 L219.2 551.7 L222.4 553.7 L225.6 556.8 L228.8 560.7 L232.0 565.0 L235.2 569.3 L238.4 573.2 L241.6 576.3 L244.8 578.3 L248.0 579.0 L251.2 578.3 L254.4 576.3 L257.6 573.2 L260.8 569.3 L264.0 565.0 L267.2 560.7 L270.4 556.8 L273.6 553.7 L276.8 551.7 L280.0 551.0 L283.2 551.7 L286.4 553.7 L289.6 556.8 L292.8 560.7 L296.0 565.0 L299.2 569.3 L302.4 573.2 L305.6 576.3 L308.8 578.3 L312.0 579.0 L315.2 578.3 L318.4 576.3 L321.6 573.2 L324.8 569.3 L328.0 565.0" fill="none" stroke="#5d86b8" stroke-width="2.6"/>
+<g class="gn"><rect x="340" y="552" width="68" height="22" rx="11"/><text x="374" y="567">survive</text><rect x="416" y="552" width="70" height="22" rx="11"/><text x="451" y="567">multiply</text><rect x="494" y="552" width="74" height="22" rx="11"/><text x="531" y="567">cytokines</text><rect x="576" y="552" width="96" height="22" rx="11"/><text x="624" y="567">antibodies</text><rect x="680" y="552" width="104" height="22" rx="11"/><text x="732" y="567" style="font-size:10px">present antigen</text></g>
+<text class="zl" x="820" y="572">nucleus</text>
+</svg></div>
+     <div class="rk">
+      <div class="rkrow"><span class="rkn">1</span><span class="rkt">CD20</span><span class="rkb"><i style="width:100%"></i></span><span class="rkd"><b>11</b> antibody programs, plus CAR-T</span></div>
+      <div class="rkrow"><span class="rkn">2</span><span class="rkt">BTK</span><span class="rkb"><i class="s" style="width:45%"></i></span><span class="rkd"><b>5</b> small molecules in my pull (evobrutinib, which failed phase 3, is extra)</span></div>
+      <div class="rkrow"><span class="rkn">3</span><span class="rkt">CD19</span><span class="rkb"><i class="q" style="width:30%"></i></span><span class="rkd"><b>?</b> antibody programs (obexelimab, plus CAR-T). Count not pulled.</span></div>
+     </div>
+     <p class="cap">Ranked by number of programs, from my 27 Dec 2026 pull. BTK is an enzyme inside the cell, not a receptor, so I drew it inside.</p>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="m3">
+    <button aria-expanded="false" aria-controls="mb3"><span class="n">03</span><span class="t">What I am curious about<small>Things I would like to understand better</small></span><span class="pm"></span></button>
+    <div class="body" id="mb3"><div><div class="inner">
+     <ul class="qs">
+      <li><span>1</span>Which of these targets looks most promising to me, and which might be crowded out.</li>
+      <li><span>2</span>Which pathways here are better understood than others.</li>
+      <li><span>3</span>Whether there is a step in this picture where nobody has a drug yet.</li>
+     </ul>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="m4">
+    <button aria-expanded="false" aria-controls="mb4"><span class="n">04</span><span class="t">By the way: switching a pathway on<small>Most MS drugs block. Is there something to turn on?</small></span><span class="pm"></span></button>
+    <div class="body" id="mb4"><div><div class="inner">
+     <p>Every drug on this page blocks or removes something. One company does the opposite: <a class="lk" href="https://diagonaltx.com/" target="_blank" rel="noopener">Diagonal Therapeutics</a> builds antibodies that cluster a receptor on the cell surface and switch its signal on. Their lead, DIAG723, aims to restore ALK1 signalling in a rare vascular disease (HHT) and is in a phase 1/2 trial. I have been thinking about the same idea with nanobodies. Nothing is built.</p>
+     <div class="card"><b class="h">Something I wonder about</b>Whether there is a receptor in MS where switching it on would help, for example to repair myelin or calm the immune cells. If there is one, it could be a better first target than blocking CD40L.</div>
+     <p class="cap">Diagonal is not an MS company. One receptor I half remember is TNFR2 (linked in papers to regulatory T cells and repair). That is unverified.</p>
+    </div></div></div>
+   </div>
+
+  </div>
+ </section>
+
+ <section id="why">
+  <div class="head">
+   <svg class="ring" viewBox="0 0 60 60"><path d="M30 5c14 0 25 11 25 25S44 55 30 55 5 44 5 30 16 5 30 5z" transform="rotate(40 30 30)"/></svg>
+   <svg class="wave" viewBox="0 0 100 30"><path d="M4 18c10-16 18-16 24 0s14 16 24 0 14-16 24 0 12 12 16 4"/></svg>
+   <svg class="moon" viewBox="0 0 40 40"><path d="M26 4a17 17 0 1 0 10 28A14 14 0 0 1 26 4z"/></svg>
+   <h1>Why a<br>nanobody</h1>
+   <p>Three reasons, kept simple. None of them is proven yet.</p>
+  </div>
+  <div class="rows">
+
+   <div class="row" id="w1">
+    <button aria-expanded="false" aria-controls="wb1"><span class="n">01</span><span class="t">There is no nanobody for MS yet<small>None in human trials. One in mice.</small></span><span class="pm"></span></button>
+    <div class="body" id="wb1"><div><div class="inner">
+     <ul>
+      <li>Every MS drug I found is a full antibody, a protein, or a small molecule.</li>
+      <li>The only nanobody I found is SBT-100 (NIH), which works inside cells and has only been tested in mice.</li>
+     </ul>
+     <p class="cap">Open space, but also nothing to learn from. Search was not exhaustive.</p>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="w2">
+    <button aria-expanded="false" aria-controls="wb2"><span class="n">02</span><span class="t">It may avoid the platelet problem<small>Two early CD40L antibodies were stopped after clots</small></span><span class="pm"></span></button>
+    <div class="body" id="wb2"><div><div class="inner" style="max-width:none">
+     <div class="mapwrap"><svg class="fig2" viewBox="0 0 960 456" role="img" aria-label="Old two-armed antibody binds the platelet through its Fc; a nanobody has no Fc">
+<rect x="0" y="0" width="470" height="456" fill="rgba(228,87,61,.07)"/><rect x="490" y="0" width="470" height="456" fill="rgba(93,134,184,.09)"/>
+<text class="zl" x="16" y="26">Old antibody (two arms plus Fc)</text><text class="zl" x="506" y="26">Nanobody (one arm, no Fc)</text>
+<!-- platelets -->
+<ellipse cx="235" cy="392" rx="170" ry="34" fill="#f0eada" stroke="#1c2a5a" stroke-width="2.4"/><text x="235" y="398" text-anchor="middle" style="font-size:13px;fill:#1c2a5a">platelet</text>
+<ellipse cx="725" cy="392" rx="170" ry="34" fill="#f0eada" stroke="#1c2a5a" stroke-width="2.4"/><text x="725" y="398" text-anchor="middle" style="font-size:13px;fill:#1c2a5a">platelet</text>
+<!-- platelet receptors -->
+<g stroke="#1c2a5a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M235 358V336M225 336L235 346L245 336"/><path d="M725 358V336M715 336L725 346L735 336"/></g>
+<text x="262" y="342" style="font-size:11.5px;fill:#5a5f78">Fc receptor</text><text x="752" y="342" style="font-size:11.5px;fill:#5a5f78">Fc receptor</text>
+<!-- IgG -->
+<g stroke="#e4573d" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M235 332V262"/><path d="M235 262L162 176M235 262L308 176"/></g>
+<text x="248" y="304" style="font-size:12px;fill:#e4573d;font-weight:500">Fc grabs the platelet</text>
+<g><circle cx="150.0" cy="140.6" r="9" fill="#5d86b8" opacity=".9"/><circle cx="141.8" cy="154.7" r="9" fill="#5d86b8" opacity=".9"/><circle cx="158.2" cy="154.7" r="9" fill="#5d86b8" opacity=".9"/><circle cx="320.0" cy="140.6" r="9" fill="#5d86b8" opacity=".9"/><circle cx="311.8" cy="154.7" r="9" fill="#5d86b8" opacity=".9"/><circle cx="328.2" cy="154.7" r="9" fill="#5d86b8" opacity=".9"/></g>
+<text x="150" y="118" text-anchor="middle" style="font-size:11.5px;fill:#5a5f78">CD40L</text><text x="320" y="118" text-anchor="middle" style="font-size:11.5px;fill:#5a5f78">CD40L</text>
+<path d="M205 78H265" stroke="#e4573d" stroke-width="2.4" stroke-dasharray="2 6" stroke-linecap="round"/>
+<text x="235" y="66" text-anchor="middle" style="font-size:12.5px;fill:#1c2a5a">two arms pull CD40L together, clumps form</text>
+<!-- nanobody -->
+<g><circle cx="715.0" cy="165.6" r="9" fill="#5d86b8" opacity=".9"/><circle cx="706.8" cy="179.7" r="9" fill="#5d86b8" opacity=".9"/><circle cx="723.2" cy="179.7" r="9" fill="#5d86b8" opacity=".9"/></g><text x="715" y="143" text-anchor="middle" style="font-size:11.5px;fill:#5a5f78">CD40L</text>
+<ellipse cx="715" cy="232" rx="50" ry="20" fill="#e4573d"/><text x="715" y="237" text-anchor="middle" style="font-size:12px;fill:#f0eada">CD40L binder</text>
+<path d="M715 252V272" stroke="#1c2a5a" stroke-width="3" stroke-dasharray="2 4"/>
+<ellipse cx="715" cy="292" rx="56" ry="19" fill="#1c2a5a"/><text x="715" y="297" text-anchor="middle" style="font-size:12px;fill:#f0eada">albumin binder</text>
+<circle cx="850" cy="292" r="32" fill="#f0eada" stroke="#1c2a5a" stroke-width="2.4" stroke-dasharray="3 4"/><text x="850" y="297" text-anchor="middle" style="font-size:12px;fill:#1c2a5a">albumin</text>
+<path d="M772 292H810" stroke="#1c2a5a" stroke-width="2" stroke-dasharray="2 5"/>
+<text x="725" y="66" text-anchor="middle" style="font-size:12.5px;fill:#1c2a5a">one binder, nothing for the platelet to grab</text>
+<text x="16" y="446" style="font-size:11px;fill:#68708c">Simplified. This is the leading explanation for the clots, not a proven mechanism.</text>
+</svg></div>
+     <table class="t" style="margin-top:14px">
+      <tr><th>Antibody</th><th>What happened</th></tr>
+      <tr><td>Ruplizumab</td><td>Stopped after blood clots (heart attacks in lupus patients).</td></tr>
+      <tr><td>Toralizumab</td><td>Halted after a few clots. Cause not proven.</td></tr>
+     </table>
+     <p class="cap">The likely cause is the Fc end of the antibody grabbing platelets. A nanobody has no Fc and only one binder. That is the leading explanation, not a proven mechanism.</p>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="w3">
+    <button aria-expanded="false" aria-controls="wb3"><span class="n">03</span><span class="t">The blood-brain barrier<small>Small size may help. Not shown yet.</small></span><span class="pm"></span></button>
+    <div class="body" id="wb3"><div><div class="inner">
+     <ul>
+      <li>A nanobody is about a tenth the size of an antibody, which may help it get into the brain.</li>
+      <li>Reviews say only a small share reaches the brain in healthy animals, so this is a hope, not a fact.</li>
+      <li>Natalizumab reaches only about 1% in spinal fluid and still works, so the brain may not be needed for relapses.</li>
+      <li>Nobody has spinal fluid data for any anti-CD40L drug.</li>
+      <li>A brain shuttle (as Roche is testing with RO7121932) would be a later version.</li>
+     </ul>
+    </div></div></div>
+   </div>
+
+  </div>
+  <p class="cap" style="margin-top:14px">Limits: Sanofi's frexalimab is ahead. Some patients may react to the drug (29 to 44% with ozoralizumab). None of my designs is tested yet.</p>
+ </section>
+
+ <section id="runs">
+  <div class="head">
+   <svg class="ring" viewBox="0 0 60 60"><path d="M30 5c14 0 25 11 25 25S44 55 30 55 5 44 5 30 16 5 30 5z" transform="rotate(75 30 30)"/></svg>
+   <svg class="wave" viewBox="0 0 100 30"><path d="M4 18c10-16 18-16 24 0s14 16 24 0 14-16 24 0 12 12 16 4"/></svg>
+   <svg class="moon" viewBox="0 0 40 40"><path d="M26 4a17 17 0 1 0 10 28A14 14 0 0 1 26 4z"/></svg>
+   <h1>What I have<br>run so far</h1>
+   <p>A first round on CD40L. The results are weak, but it is real work and not only an idea.</p>
+  </div>
+  <div class="tri">
+   <div><span class="num2">182</span><span class="lb2">nanobody designs made (100 Mosaic, 82 Promera)</span></div>
+   <div><span class="num2">13</span><span class="lb2">of the 100 Mosaic designs scored 0.5 or higher on one CD40L subunit</span></div>
+   <div><span class="num2 c">1</span><span class="lb2">of the top 30 Mosaic designs held up on the full trimer</span></div>
+  </div>
+  <div class="rows">
+
+   <div class="row" id="r_1">
+    <button aria-expanded="false" aria-controls="rb1"><span class="n">01</span><span class="t">What I ran<small>One target, one round</small></span><span class="pm"></span></button>
+    <div class="body" id="rb1"><div><div class="inner">
+     <ul>
+      <li><b>Target:</b> CD40L, with the binding site chosen by hand (18 residues in the groove where CD40 binds, from the 3QD6 structure).</li>
+      <li><b>Tool:</b> Mosaic (my NanoCDR3Gen v1.6 setup). 100 designs, five CDR3 lengths (14 to 22), spread over five GPU accounts.</li>
+      <li><b>Second tool:</b> Promera-2 on Tamarind. The first jobs (full trimer, then one subunit) ran out of memory and returned only 10 designs. Fixed by sending the CD40L dimer instead.</li>
+      <li><b>Promera dimer runs, 72 designs:</b> 18 each for two different hotspot sets, one unguided run, and one control with a different epitope.</li>
+     </ul>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="r_top">
+    <button aria-expanded="false" aria-controls="rbt"><span class="n">02</span><span class="t">Top 3 designs<small>Best of each kind, none tested in a lab</small></span><span class="pm"></span></button>
+    <div class="body" id="rbt"><div><div class="inner" style="max-width:none">
+     <div class="tw"><table class="t">
+      <tr><th>Design</th><th>Tool</th><th>Why it is on the list</th><th>CDR3</th></tr>
+      <tr><td>c20_d01</td><td>Mosaic</td><td>Best single-subunit score (Protenix ipTM 0.85), but it fell to 0.20 on the full trimer. One free cysteine.</td><td>KKVTCAAMVTTHGAVISMFT</td></tr>
+      <tr><td>c16_d12</td><td>Mosaic</td><td>The only top-30 design above 0.5 on the trimer (0.60 in one setting, 0.28 in the other). One free cysteine.</td><td>GQVPAFSLSGKPCPHT</td></tr>
+      <tr><td>Promera, hotspot set 2</td><td>Promera-2</td><td>Best of the 72 dimer designs (Promera ipTM 0.53).</td><td>FVISVSYNHENRSRDKMDAA</td></tr>
+     </table></div>
+     <p class="cap">Picked by me from three different scores, so they are not ranked against each other. Full sequences are in my files.</p>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="r_2">
+    <button aria-expanded="false" aria-controls="rb2"><span class="n">03</span><span class="t">Quick results<small>Weak so far</small></span><span class="pm"></span></button>
+    <div class="body" id="rb2"><div><div class="inner" style="max-width:none">
+     <table class="t">
+      <tr><th>Check (Protenix v2 ipTM)</th><th class="n">Result</th></tr>
+      <tr><td>All 100 designs against one CD40L subunit</td><td class="n">mean 0.35, best 0.85</td></tr>
+      <tr><td>Designs at 0.5 or higher</td><td class="n">13 of 100</td></tr>
+      <tr><td>Top 30, one subunit then the full trimer</td><td class="n">mean 0.53, then 0.23</td></tr>
+      <tr><td>Top 30 still above 0.5 on the trimer</td><td class="n">1 of 30, in one setting only</td></tr>
+      <tr><td>Mosaic designs with a free cysteine in a loop</td><td class="n">72 of 100</td></tr>
+      <tr><td>Promera dimer, hotspot set 1 / set 2 (Promera's own ipTM)</td><td class="n">mean 0.41 / 0.41, best 0.48 / 0.53</td></tr>
+      <tr><td>Promera dimer, unguided / control epitope</td><td class="n">mean 0.40 / 0.41, best 0.48 / 0.48</td></tr>
+     </table>
+     <p class="cap">Hotspots did not lift the Promera scores above the unguided run, and only 1 of 72 reached 0.5. Promera and Protenix scores are different scales, so do not compare them directly. ipTM is a computer confidence score, not a measurement of binding. Nothing is tested in a lab. The groove sits between two subunits, so designs made against one subunit do not carry over to the trimer.</p>
+    </div></div></div>
+   </div>
+
+   <div class="row" id="r_3">
+    <button aria-expanded="false" aria-controls="rb3"><span class="n">04</span><span class="t">What comes next<small>Fix the target, then check</small></span><span class="pm"></span></button>
+    <div class="body" id="rb3"><div><div class="inner">
+     <ul>
+      <li>Design on the full trimer or dimer, not one subunit, and check the best designs with AlphaFold 3.</li>
+      <li>Then a lab binding test, if the budget allows. Adaptyv is the option I looked at.</li>
+     </ul>
+    </div></div></div>
+   </div>
+
+  </div>
+ </section>
+
+ <div class="foot"><span>Sections 1 to 4 of the meeting board.</span><span>Every result is a computer prediction. None is lab tested.</span></div>
+</div>
+
+<script>
+(function(){
+ var rows=[].slice.call(document.querySelectorAll('.row'));
+ rows.forEach(function(r){
+  var b=r.querySelector(':scope>button[aria-expanded]');
+  if(!b) return;
+  b.addEventListener('click',function(){
+   var o=r.classList.toggle('open'); b.setAttribute('aria-expanded',o?'true':'false');
+  });
+ });
+ function all(o){rows.forEach(function(r){var b=r.querySelector(':scope>button[aria-expanded]');if(!b)return;r.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false')})}
+ document.getElementById('openAll').onclick=function(){all(true)};
+ document.getElementById('closeAll').onclick=function(){all(false)};
+ document.addEventListener('keydown',function(e){if(e.target.tagName==='BUTTON'&&e.key!=='o'&&e.key!=='c')return;if(e.key==='o')all(true);if(e.key==='c')all(false)});
+
+ var notes={
+  rfd:['Where it started','The diffusion model for protein backbones. RFantibody is built on it, together with ProteinMPNN and RF2.'],
+  rfa:['Antibody pipeline','Nanobody batches on RBX1 scored 0.31 at best, later 0.66. Built for antibodies, but my scores stayed low.'],
+  bol:['Cheap checker','Used for scaffold redesign (best 0.357) and as a quick, cheap second opinion on a site before spending GPU money.'],
+  mber:['Design loop','A design loop I built on, including a bispecific nanobody attempt (six linkers, best 0.46). Hit API changes and bugs, then I moved on.'],
+  mos:['Where I settled','Nanobody scores rose from 0.31 to 0.88 once the framework and loop boundaries were right. Swappable parts and adjustable weights are why I stayed.'],
+  dab:['Compared on paper, March 2026','Diffusion that designs the CDR loops while the framework and antigen stay fixed (NeurIPS 2022). Trained on paired antibodies, not nanobodies, and no lab validation in its paper. I did not run it. Dropped when I moved to mBER.'],
+  pro:['Swap test, 22 Dec 2026','Swapped Promera in for Protenix v2 inside the same loop. On AF3 (protomer, 8 designs each) the baseline averaged 0.652, Promera in the loop 0.586, Promera alone 0.217. Not adopted. Kept for targets with no template.'],
+  esm:['Studied, May 2026','Studied ESMFold2 and its distogram. Proteinbase also scored my TNF-alpha designs with it. I have not used it as a design loss.'],
+  ptx:['Design-time scorer','The structure predictor inside the loop. Fast, but it called 7 of 10 PD-L1 designs strong where AF3 said 2 of 10.'],
+  af3:['Independent judge','I rank finished designs by AF3, not by the scorer the loop used. Still a prediction, not a lab result.'],
+  abn:['Nativeness','How antibody-like a sequence is. Official AbNatiV2 locally, VHH2 mode. In the loop it traded off against CDR3 and iPTM.'],
+  abl:['Language model','Antibody language model, a small weight in the loss (0.3). Locked as default after it lifted the AF3 hit rate on the tail.'],
+  escc:['Language model','Protein language model, 0.1 weight in the loss, keeps sequences protein-like.'],
+  omni:['Stability network','Removed from the loss on 22 Dec 2026: it read amino acids in the wrong channel order. Now a score only.'],
+  cam:['Solubility','A solubility predictor I ran on designs.'],
+  nmelt:['Thermostability','A melting temperature predictor I ran on designs.']
+};
+var note=document.getElementById('note');
+var chips=[].slice.call(document.querySelectorAll('#r1 [data-k]'));
+chips.forEach(function(b){
+ b.addEventListener('click',function(){
+  chips.forEach(function(x){x.classList.remove('sel')});
+  b.classList.add('sel');
+  var n=notes[b.dataset.k];
+  note.innerHTML='<span class="k"></span>'; note.querySelector('.k').textContent=n[0];
+  note.appendChild(document.createTextNode(n[1]));
+ });
+});
+
+})();
+</script>
+</body>
+</html>
